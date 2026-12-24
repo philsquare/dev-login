@@ -6,12 +6,14 @@ It has no list of allowed hostnames, so it works the same on `localhost`, a `.te
 
 ## Install
 
-The package is private, so tell Composer where it lives, then require it:
+The package isn't on Packagist, so tell Composer where it lives, then require it:
 
 ```bash
-composer config repositories.dev-login vcs git@github.com:philsquare/dev-login.git
+composer config repositories.dev-login vcs https://github.com/philsquare/dev-login
 composer require --dev philsquare/dev-login
 ```
+
+The repo is public, so this needs no SSH key or token, on your machine or anywhere else that runs `composer install`.
 
 Add the user to sign in as to `.env`:
 
@@ -25,7 +27,7 @@ That's it for a Filament app. For several users, separate them with commas; each
 DEV_LOGIN_EMAIL=admin@example.com,editor@example.com
 ```
 
-Install it with `--dev`. A deploy that runs `composer install --no-dev` then never downloads it, and needs no access to this repo.
+Install it with `--dev`, so a deploy that runs `composer install --no-dev` never downloads it.
 
 ## When it is on
 
