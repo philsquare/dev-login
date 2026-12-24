@@ -2,7 +2,6 @@
 
 namespace Philsquare\DevLogin;
 
-use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Auth;
@@ -32,37 +31,72 @@ class DevLogin
             return false;
         }
 
-        return $this->emails() !== [];
+        return $this->entries() !== [];
     }
 
     /**
+     * The emails to offer on a Filament panel's login page: those listed for
+     * that panel ("admin:boss@example.com") and those listed for no panel in
+     * particular. Without a panel, only the latter.
+     *
      * @return list<string>
      */
-    public function emails(): array
+    public function emails(?string $panel = null): array
     {
-        $emails = config('dev-login.emails', []);
+        $emails = [];
 
-        if (is_string($emails)) {
-            $emails = explode(',', $emails);
+        foreach ($this->entries() as [$listedPanel, $email]) {
+            if ($listedPanel === null || $listedPanel === $panel) {
+                $emails[] = $email;
+            }
         }
 
-        $emails = array_map(fn (mixed $email): string => trim((string) $email), (array) $emails);
-
-        return array_values(array_unique(array_filter($emails)));
+        return array_values(array_unique($emails));
     }
 
     /**
-     * The email as it is written in the config, or null when it isn't listed.
+     * The email as it is written in the config, or null when it isn't listed
+     * for this panel.
      */
-    public function listed(string $email): ?string
+    public function listed(string $email, ?string $panel = null): ?string
     {
-        foreach ($this->emails() as $listed) {
+        foreach ($this->emails($panel) as $listed) {
             if (strcasecmp($listed, trim($email)) === 0) {
                 return $listed;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Every configured email with the panel ID written before it, if any.
+     *
+     * @return list<array{?string, string}>
+     */
+    protected function entries(): array
+    {
+        $configured = config('dev-login.emails', []);
+
+        if (is_string($configured)) {
+            $configured = explode(',', $configured);
+        }
+
+        $entries = [];
+
+        foreach ((array) $configured as $entry) {
+            $entry = trim((string) $entry);
+
+            [$panel, $email] = str_contains($entry, ':')
+                ? array_map(trim(...), explode(':', $entry, 2))
+                : [null, $entry];
+
+            if ($email !== '') {
+                $entries[] = [$panel, $email];
+            }
+        }
+
+        return $entries;
     }
 
     /**
@@ -77,24 +111,17 @@ class DevLogin
         return config('dev-login.guard');
     }
 
+    /**
+     * Only finds users. A missing one is an error, never created: the emails
+     * are meant to be users the app has seeded, with their roles and data.
+     */
     public function user(string $email, ?string $guard = null): Authenticatable
     {
-        $provider = Auth::guard($guard)->getProvider();
+        $guard ??= Auth::getDefaultDriver();
 
-        if ($user = $provider->retrieveByCredentials(['email' => $email])) {
-            return $user;
-        }
-
-        if (config('dev-login.create_missing_users') && $provider instanceof EloquentUserProvider) {
-            $model = $provider->getModel();
-
-            if (method_exists($model, 'factory')) {
-                return $model::factory()->create(['email' => $email]);
-            }
-        }
-
-        throw new RuntimeException(
-            "Dev login: no user has the email [{$email}]. Create or seed that user, or change DEV_LOGIN_EMAIL."
-        );
+        return Auth::guard($guard)->getProvider()->retrieveByCredentials(['email' => $email])
+            ?? throw new RuntimeException(
+                "Dev login: no user on the [{$guard}] guard has the email [{$email}]. Seed that user, or change DEV_LOGIN_EMAIL."
+            );
     }
 }

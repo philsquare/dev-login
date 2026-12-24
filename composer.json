@@ -55,7 +55,7 @@
         "serve": [
             "Composer\\Config::disableProcessTimeout",
             "@php vendor/bin/testbench package:create-sqlite-db",
-            "@php vendor/bin/testbench migrate",
+            "@php vendor/bin/testbench migrate --seed --seeder='Philsquare\\DevLogin\\Tests\\Fixtures\\DemoSeeder'",
             "@php vendor/bin/testbench filament:assets",
             "@php vendor/bin/testbench serve --host=0.0.0.0 --port=8090"
         ]

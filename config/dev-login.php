@@ -4,8 +4,14 @@ return [
 
     /*
      * The users the button may sign in as: one email, or several separated
-     * by commas. Each gets its own button. Leave DEV_LOGIN_EMAIL unset and
-     * the package does nothing: no route and no button.
+     * by commas. Each gets its own button. They must already exist, so list
+     * users your seeders create.
+     *
+     * Put a Filament panel's ID before an email to offer it on that panel
+     * only: "admin:boss@example.com,app:member@example.com".
+     *
+     * Leave DEV_LOGIN_EMAIL unset and the package does nothing: no route and
+     * no button.
      */
     'emails' => env('DEV_LOGIN_EMAIL', ''),
 
@@ -26,13 +32,6 @@ return [
      * particular page. Null is "/". A Filament login page goes to its panel.
      */
     'redirect_to' => null,
-
-    /*
-     * Create the user from its model factory when no user has the email.
-     * Turn this off when users need a role or other set-up a factory
-     * doesn't give them.
-     */
-    'create_missing_users' => true,
 
     /*
      * Add the button to every Filament panel's login page. The hook is the

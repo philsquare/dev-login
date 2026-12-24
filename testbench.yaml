@@ -1,7 +1,8 @@
-# The app `composer serve` runs: a Filament panel at /admin with dev login on.
+# The app `composer serve` runs: Filament panels at /admin and /app with dev login on.
 providers:
   - Philsquare\DevLogin\Tests\Fixtures\DemoServiceProvider
   - Philsquare\DevLogin\Tests\Fixtures\AdminPanelProvider
+  - Philsquare\DevLogin\Tests\Fixtures\AppPanelProvider
 
 migrations: true
 
@@ -9,7 +10,7 @@ env:
   - APP_ENV=local
   - APP_DEBUG=true
   - APP_KEY=base64:a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s=
-  - DEV_LOGIN_EMAIL=dev@example.com,editor@example.com
+  - DEV_LOGIN_EMAIL=admin:boss@example.com,app:member@example.com,dev@example.com
   - DB_CONNECTION=sqlite
   - SESSION_DRIVER=file
   - CACHE_STORE=file

@@ -2,6 +2,7 @@
 
 namespace Philsquare\DevLogin\Tests;
 
+use Philsquare\DevLogin\DevLogin;
 use Philsquare\DevLogin\Tests\Fixtures\User;
 use RuntimeException;
 
@@ -11,8 +12,11 @@ class DevLoginTest extends TestCase
         'test_it_draws_a_button_for_each_email' => [
             'dev-login.emails' => 'admin@example.com, editor@example.com,admin@example.com',
         ],
-        'test_it_says_which_user_is_missing_when_it_may_not_create_one' => [
-            'dev-login.create_missing_users' => false,
+        'test_emails_listed_for_a_panel_are_drawn_only_when_asked_for' => [
+            'dev-login.emails' => 'admin:boss@example.com, app : member@example.com, dev@example.com, app:',
+        ],
+        'test_it_refuses_an_email_listed_for_another_panel' => [
+            'dev-login.emails' => 'admin:boss@example.com',
         ],
         'test_it_falls_back_to_the_configured_page' => [
             'dev-login.redirect_to' => '/home',
@@ -35,6 +39,32 @@ class DevLoginTest extends TestCase
         $this->assertSame(2, substr_count($html, '<form'));
         $this->assertStringContainsString('value="admin@example.com"', $html);
         $this->assertStringContainsString('value="editor@example.com"', $html);
+    }
+
+    public function test_emails_listed_for_a_panel_are_drawn_only_when_asked_for(): void
+    {
+        $this->assertSame(['dev@example.com'], app(DevLogin::class)->emails());
+        $this->assertSame(['boss@example.com', 'dev@example.com'], app(DevLogin::class)->emails('admin'));
+
+        $this->assertStringNotContainsString('member@example.com', $this->buttons());
+
+        $html = $this->buttons(['panel' => 'app']);
+
+        $this->assertSame(2, substr_count($html, '<form'));
+        $this->assertStringContainsString('value="member@example.com"', $html);
+        $this->assertStringContainsString('name="panel" value="app"', $html);
+    }
+
+    public function test_it_refuses_an_email_listed_for_another_panel(): void
+    {
+        User::factory()->create(['email' => 'boss@example.com']);
+
+        $this->post('/dev-login', ['email' => 'boss@example.com'])->assertForbidden();
+        $this->post('/dev-login', ['email' => 'boss@example.com', 'panel' => 'app'])->assertForbidden();
+        $this->assertGuest();
+
+        $this->post('/dev-login', ['email' => 'boss@example.com', 'panel' => 'admin'])->assertRedirect();
+        $this->assertAuthenticated();
     }
 
     public function test_the_button_takes_a_label_a_class_and_a_redirect(): void
@@ -83,17 +113,7 @@ class DevLoginTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_it_creates_a_missing_user_from_the_factory(): void
-    {
-        $this->assertSame(0, User::count());
-
-        $this->post('/dev-login', ['email' => 'dev@example.com'])->assertRedirect();
-
-        $this->assertSame(['dev@example.com'], User::pluck('email')->all());
-        $this->assertAuthenticatedAs(User::first());
-    }
-
-    public function test_it_says_which_user_is_missing_when_it_may_not_create_one(): void
+    public function test_it_reports_a_missing_user_and_does_not_create_one(): void
     {
         $this->withoutExceptionHandling();
 
@@ -102,6 +122,7 @@ class DevLoginTest extends TestCase
             $this->fail('Expected the missing user to be reported.');
         } catch (RuntimeException $exception) {
             $this->assertStringContainsString('dev@example.com', $exception->getMessage());
+            $this->assertStringContainsString('[web] guard', $exception->getMessage());
         }
 
         $this->assertSame(0, User::count());
@@ -110,12 +131,16 @@ class DevLoginTest extends TestCase
 
     public function test_it_goes_to_the_page_the_form_asks_for(): void
     {
+        User::factory()->create(['email' => 'dev@example.com']);
+
         $this->post('/dev-login', ['email' => 'dev@example.com', 'redirect' => '/admin'])
             ->assertRedirect('/admin');
     }
 
     public function test_it_goes_to_a_full_url_on_the_same_host(): void
     {
+        User::factory()->create(['email' => 'dev@example.com']);
+
         $this->post('http://devbox.example-tailnet.ts.net:8003/dev-login', [
             'email' => 'dev@example.com',
             'redirect' => 'http://devbox.example-tailnet.ts.net:8003/admin',
@@ -124,6 +149,8 @@ class DevLoginTest extends TestCase
 
     public function test_it_does_not_leave_the_site(): void
     {
+        User::factory()->create(['email' => 'dev@example.com']);
+
         foreach (['https://elsewhere.example/', '//elsewhere.example/', '/\\elsewhere.example'] as $redirect) {
             $this->post('/dev-login', ['email' => 'dev@example.com', 'redirect' => $redirect])
                 ->assertRedirect('/');
@@ -132,6 +159,8 @@ class DevLoginTest extends TestCase
 
     public function test_the_page_the_visitor_was_heading_for_comes_first(): void
     {
+        User::factory()->create(['email' => 'dev@example.com']);
+
         $this->withSession(['url.intended' => 'http://localhost/reports/7'])
             ->post('/dev-login', ['email' => 'dev@example.com', 'redirect' => '/admin'])
             ->assertRedirect('http://localhost/reports/7');
@@ -139,11 +168,15 @@ class DevLoginTest extends TestCase
 
     public function test_it_falls_back_to_the_configured_page(): void
     {
+        User::factory()->create(['email' => 'dev@example.com']);
+
         $this->post('/dev-login', ['email' => 'dev@example.com'])->assertRedirect('/home');
     }
 
     public function test_it_ignores_a_guard_the_app_does_not_define(): void
     {
+        User::factory()->create(['email' => 'dev@example.com']);
+
         $this->post('/dev-login', ['email' => 'dev@example.com', 'guard' => 'nope'])->assertRedirect();
 
         $this->assertAuthenticated('web');
