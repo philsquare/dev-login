@@ -1,8 +1,28 @@
 {
     "name": "philsquare/dev-login",
     "description": "A one-click developer login button for Laravel apps running locally, on any hostname.",
+    "keywords": [
+        "laravel",
+        "filament",
+        "login",
+        "authentication",
+        "development",
+        "local"
+    ],
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Phil Mareu",
+            "email": "phil@philsquare.com",
+            "homepage": "https://philsquare.com"
+        }
+    ],
+    "homepage": "https://github.com/philsquare/dev-login",
+    "support": {
+        "issues": "https://github.com/philsquare/dev-login/issues",
+        "source": "https://github.com/philsquare/dev-login"
+    },
     "require": {
         "php": "^8.2",
         "illuminate/auth": "^12.0|^13.0",
