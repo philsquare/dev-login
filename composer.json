@@ -1,6 +1,6 @@
 {
     "name": "philsquare/dev-login",
-    "description": "A one-click developer login button for Laravel apps running locally, on any hostname.",
+    "description": "One-click developer login button for Filament and Laravel. Adds \"Log in as …\" to every Filament panel's login page in local development, on any hostname. Never runs in production.",
     "keywords": [
         "laravel",
         "filament",
