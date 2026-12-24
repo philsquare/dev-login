@@ -2,7 +2,7 @@
 
 A one-click login button for Laravel apps running locally. Set one line in `.env` and a "Log in as …" button appears on the login page of every Filament panel.
 
-It has no list of allowed hostnames, so it works the same on `localhost`, a `.test` domain, a Tailscale name or a LAN address.
+It has no list of allowed hostnames, so it works the same on `localhost`, a `.test` domain, a VPN hostname or a LAN address.
 
 ## Install
 
@@ -76,13 +76,6 @@ php artisan vendor:publish --tag=dev-login-config
 | `filament.hook` | `panels::auth.login.form.before` | Which Filament render hook draws them |
 | `path` | `dev-login` | The URL the buttons post to |
 | `middleware` | `['web']` | Middleware on that route |
-
-## Replacing spatie/laravel-login-link
-
-1. `composer remove spatie/laravel-login-link`
-2. Delete `config/login-link.php` and `LOGIN_LINK_HOSTS` from `.env` and `.env.example`.
-3. Delete the view that holds `<x-login-link />` and the render hook that draws it (usually in `AppServiceProvider` or the panel provider).
-4. Install this package and set `DEV_LOGIN_EMAIL` to the email that link used.
 
 ## Working on the package
 

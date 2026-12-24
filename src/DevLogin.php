@@ -18,7 +18,7 @@ class DevLogin
      *
      * There is no host check. A host allowlist reads the request's Host
      * header, which the visitor writes, and it breaks the button on any
-     * hostname that isn't listed (a Tailscale name, a LAN address).
+     * hostname that isn't listed (a VPN hostname, a LAN address).
      */
     public function enabled(): bool
     {
